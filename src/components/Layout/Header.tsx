@@ -154,8 +154,9 @@ export const Header = () => {
         }
       }
 
+      // Use put (upsert) so re-importing the same file doesn't throw a ConstraintError (BUG-04 fix)
       for (const event of data.events) {
-        await db.events.add({
+        await db.events.put({
           ...event,
           startDate: new Date(event.startDate),
           endDate: event.endDate ? new Date(event.endDate) : undefined,
@@ -180,6 +181,14 @@ export const Header = () => {
 
   return (
     <>
+      {/* Render the hidden file input once here, outside both desktop/mobile branches (BUG-06 fix) */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json"
+        onChange={handleImport}
+        style={{ display: 'none' }}
+      />
       <header
         style={{
           position: 'absolute',
@@ -436,13 +445,7 @@ export const Header = () => {
                 {isFilterPanelOpen ? <X {...iconSize} /> : <Filter {...iconSize} />}
               </IconBtn>
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json"
-                onChange={handleImport}
-                style={{ display: 'none' }}
-              />
+              {/* file input rendered once above the header — see BUG-06 fix */}
               <IconBtn onClick={() => fileInputRef.current?.click()} title="Import events">
                 <Upload {...iconSize} />
               </IconBtn>
@@ -617,13 +620,7 @@ export const Header = () => {
                   </span>
                 )}
               </MobileMenuItem>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json"
-                onChange={handleImport}
-                style={{ display: 'none' }}
-              />
+              {/* file input rendered once above the header — see BUG-06 fix */}
               <MobileMenuItem onClick={() => { fileInputRef.current?.click(); setShowMobileMenu(false); }}>
                 <Upload style={{ width: 16, height: 16 }} />
                 <span>Import Events</span>

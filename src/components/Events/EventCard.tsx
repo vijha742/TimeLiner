@@ -21,6 +21,7 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState<{ x: number; originalDate: Date } | null>(null);
+  const [dragCurrentX, setDragCurrentX] = useState(0);
 
   const { zoomLevel } = useTimelineStore();
   const { isMobile, isSelectingRegion } = useUIStore();
@@ -62,11 +63,12 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
     e.stopPropagation();
     setDragging(true);
     setDragStart({ x: e.clientX, originalDate: event.startDate });
+    setDragCurrentX(e.clientX);
   };
 
-  const handleDragMove = () => {
+  const handleDragMove = (e: React.MouseEvent) => {
     if (!dragging || !dragStart) return;
-    // Visual feedback handled by transform
+    setDragCurrentX(e.clientX);
   };
 
   const handleDragEnd = async (e: React.MouseEvent) => {
@@ -96,15 +98,17 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
 
     setDragging(false);
     setDragStart(null);
+    setDragCurrentX(0);
   };
 
   const handleDragCancel = () => {
     setDragging(false);
     setDragStart(null);
+    setDragCurrentX(0);
   };
 
-  // Calculate drag offset for visual feedback
-  const dragOffsetX = dragging && dragStart ? (window.event as any)?.clientX - dragStart.x : 0;
+  // Calculate drag offset for visual feedback using tracked dragCurrentX (BUG-01 fix)
+  const dragOffsetX = dragging && dragStart ? dragCurrentX - dragStart.x : 0;
 
   return (
     <div
@@ -154,7 +158,7 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
           if (!dragging && onClick && !isSelectingRegion) onClick();
         }}
         onMouseDown={handleDragStart}
-        onMouseMove={handleDragMove}
+        onMouseMove={(e) => handleDragMove(e)}
         onMouseUp={handleDragEnd}
         onMouseLeave={() => {
           if (dragging) handleDragCancel();
@@ -168,7 +172,7 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
           borderRadius: '50%',
           backgroundColor: tagColor,
           border: hovered || dragging ? '2px solid rgba(255,255,255,0.9)' : '2px solid rgba(0,0,0,0.5)',
-          cursor: isSelectingRegion ? 'crosshair' : (event.originalEventId ? 'pointer' : (dragging ? 'grabbing' : 'grab')),
+          cursor: isSelectingRegion ? 'crosshair' : (event.originalEventId ? 'not-allowed' : (dragging ? 'grabbing' : 'grab')),
           zIndex: hovered || dragging ? 30 : 10,
           boxShadow: hovered || dragging
             ? `0 0 0 3px ${tagColor}30, 0 0 14px ${tagColor}50`

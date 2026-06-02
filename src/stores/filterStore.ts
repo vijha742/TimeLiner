@@ -43,11 +43,13 @@ export const useFilterStore = create<FilterStore>((set) => ({
   
   clearDateRange: () => set({ dateRange: undefined }),
   
+  // ISSUE-04 fix: also reset showCompleted when clearing all filters
   clearAllFilters: () => set({
     searchQuery: '',
     selectedTags: [],
     selectedEventTypes: [],
-    dateRange: undefined
+    dateRange: undefined,
+    showCompleted: true,
   }),
   
   setShowCompleted: (show) => set({ showCompleted: show })

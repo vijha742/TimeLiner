@@ -69,6 +69,15 @@ export const EventModal = () => {
   );
 
   useEffect(() => {
+    // BUG-08 fix: reset the form when the modal opens in create mode so stale values don't persist
+    if (isOpen && type === 'create' && !existingEvent) {
+      resetForm();
+      if (initialDate) {
+        setStartDate(format(initialDate, 'yyyy-MM-dd'));
+      }
+      return;
+    }
+
     if (existingEvent) {
       setTitle(existingEvent.title);
       setDescription(existingEvent.description || '');
@@ -94,14 +103,8 @@ export const EventModal = () => {
         setRecurrenceCount(existingEvent.recurrence.count);
       }
       setSelectedTemplateId('');
-    } else if (initialDate) {
-      setStartDate(format(initialDate, 'yyyy-MM-dd'));
-      setSelectedTemplateId('');
-    } else {
-      setStartDate(format(new Date(), 'yyyy-MM-dd'));
-      setSelectedTemplateId('');
     }
-  }, [existingEvent, initialDate]);
+  }, [existingEvent, initialDate, isOpen, type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleApplyTemplate = async (templateId: string) => {
     setSelectedTemplateId(templateId);
@@ -508,7 +511,8 @@ export const EventModal = () => {
                 </div>
                 <div>
                   <label style={{ ...labelStyle, fontSize: 10 }}>Every</label>
-                  <input type="number" min="1" value={recurrenceInterval} onChange={(e) => setRecurrenceInterval(parseInt(e.target.value))} style={inputStyle} />
+                  {/* ISSUE-11 fix: guard against NaN when the field is cleared */}
+                  <input type="number" min="1" value={recurrenceInterval} onChange={(e) => setRecurrenceInterval(Math.max(1, parseInt(e.target.value) || 1))} style={inputStyle} />
                 </div>
                 <div>
                   <label style={{ ...labelStyle, fontSize: 10 }}>End Date</label>

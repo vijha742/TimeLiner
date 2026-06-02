@@ -25,3 +25,6 @@ dist-ssr
 
 # vca learning sessions
 .vca/
+
+TASKS.md
+.opencode/

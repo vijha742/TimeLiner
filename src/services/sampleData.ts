@@ -78,13 +78,13 @@ export const createSampleData = async () => {
       tags: ['tag-finance'],
     },
     
-    // Recurring events
+    // Recurring events — clone `now` before each setHours call to avoid mutation (BUG-03 fix)
     {
       title: 'Team standup',
       description: 'Daily sync with the team',
       type: 'recurring',
-      startDate: new Date(now.setHours(9, 0, 0, 0)),
-      endDate: new Date(now.setHours(9, 30, 0, 0)),
+      startDate: new Date(new Date(now).setHours(9, 0, 0, 0)),
+      endDate: new Date(new Date(now).setHours(9, 30, 0, 0)),
       tags: ['tag-work'],
       recurrence: {
         frequency: 'daily',
@@ -96,8 +96,8 @@ export const createSampleData = async () => {
       title: 'Gym session',
       description: 'Workout routine',
       type: 'recurring',
-      startDate: new Date(now.setHours(18, 0, 0, 0)),
-      endDate: new Date(now.setHours(19, 30, 0, 0)),
+      startDate: new Date(new Date(now).setHours(18, 0, 0, 0)),
+      endDate: new Date(new Date(now).setHours(19, 30, 0, 0)),
       tags: ['tag-health'],
       recurrence: {
         frequency: 'weekly',
