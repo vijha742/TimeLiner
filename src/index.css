@@ -25,12 +25,13 @@
 
 /* Background */
 .dot-pattern {
-  background-color: #050508;
+  background-color: #d4f1f4;
   background-image:
-    radial-gradient(ellipse at 50% 50%, rgba(56, 120, 220, 0.04) 0%, transparent 60%),
-    radial-gradient(circle, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
-  background-position: center, 0 0;
+    radial-gradient(ellipse at 30% 40%, rgba(0, 180, 216, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 75% 65%, rgba(72, 202, 228, 0.12) 0%, transparent 50%),
+    radial-gradient(circle, rgba(0, 119, 182, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-position: center, center, 0 0;
 }
 
 /* Custom scrollbar */
@@ -44,12 +45,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 119, 182, 0.25);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 119, 182, 0.45);
 }
 
 /* Animations */
@@ -99,15 +100,15 @@
   animation: fade-in 0.2s ease-out forwards;
 }
 
-/* Form elements in dark mode */
+/* Form elements */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.7);
+  filter: invert(0);
 }
 
 select option {
-  background: #111;
-  color: #eee;
+  background: #e0f7fa;
+  color: #003459;
 }
 
 /* Mobile responsive utilities */
