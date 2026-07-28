@@ -10,7 +10,6 @@ export const createSampleData = async () => {
   const existingEvents = await db.events.count();
   
   if (existingEvents > 0) {
-    console.log('Sample data already exists');
     return;
   }
 
@@ -150,5 +149,4 @@ export const createSampleData = async () => {
     }
   }
   
-  console.log(`Created ${sampleEvents.length} sample events`);
 };

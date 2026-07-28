@@ -4,7 +4,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTimelineStore } from '../../stores/timelineStore';
 import { useUIStore } from '../../stores/uiStore';
 import { db } from '../../services/db';
-import { notificationService } from '../../services/notificationService';
 import type { TimelineExport } from '../../types';
 
 const IconBtn = ({
@@ -70,25 +69,10 @@ export const Header = () => {
     setIsMobile
   } = useUIStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const templateCount = useLiveQuery(async () => db.templates.count(), []);
-
-  useEffect(() => {
-    // Initialize notification service
-    notificationService.init();
-
-    // Update unread count periodically
-    const updateUnread = async () => {
-      const count = await notificationService.getUnreadCount();
-      setUnreadCount(count);
-    };
-
-    updateUnread();
-    const interval = setInterval(updateUnread, 10000); // Update every 10 seconds
-
-    return () => clearInterval(interval);
-  }, []);
+  // ISSUE-08 fix: useLiveQuery for reactive unread count instead of polling
+  const unreadCount = useLiveQuery(() => db.notifications.where('isRead').equals(0).count(), []) ?? 0;
 
   // Track window resize for mobile detection
   useEffect(() => {
@@ -130,6 +114,27 @@ export const Header = () => {
     }
   };
 
+  // SEC-01 fix: validate imported event/tag shapes before inserting
+  const validateImportData = (data: TimelineExport): string | null => {
+    if (!Array.isArray(data.events) || !Array.isArray(data.tags)) {
+      return 'Invalid file format: events and tags must be arrays';
+    }
+    for (const event of data.events) {
+      if (!event.id || typeof event.id !== 'string') return 'Event missing valid id';
+      if (!event.title || typeof event.title !== 'string') return 'Event missing valid title';
+      if (!event.startDate) return `Event "${event.title}" missing startDate`;
+      if (!['point', 'duration', 'milestone', 'recurring'].includes(event.type)) return `Event "${event.title}" has invalid type`;
+      if (event.endDate && !(event.endDate instanceof Date) && isNaN(Date.parse(event.endDate as any))) return `Event "${event.title}" has invalid endDate`;
+      if (!Array.isArray(event.tags)) return `Event "${event.title}" tags must be an array`;
+    }
+    for (const tag of data.tags) {
+      if (!tag.id || typeof tag.id !== 'string') return 'Tag missing valid id';
+      if (!tag.name || typeof tag.name !== 'string') return 'Tag missing valid name';
+      if (!tag.color || typeof tag.color !== 'string') return `Tag "${tag.name}" missing valid color`;
+    }
+    return null;
+  };
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -138,8 +143,9 @@ export const Header = () => {
       const text = await file.text();
       const data: TimelineExport = JSON.parse(text);
 
-      if (!data.events || !data.tags) {
-        throw new Error('Invalid file format');
+      const validationError = validateImportData(data);
+      if (validationError) {
+        throw new Error(validationError);
       }
 
       const confirmed = confirm(

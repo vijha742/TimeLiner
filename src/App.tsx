@@ -10,17 +10,19 @@ import { ExportImageModal } from './components/Timeline/ExportImageModal';
 import { TemplateModal } from './components/Templates/TemplateModal';
 import { initializeDefaultTags } from './services/db';
 import { createSampleData } from './services/sampleData';
+import { notificationService } from './services/notificationService';
 import { useKeyboardShortcuts } from './utils/useKeyboardShortcuts';
 import { useUIStore } from './stores/uiStore';
 
 function App() {
   const { isTemplatePanelOpen, toggleTemplatePanel } = useUIStore();
   
-  // Initialize database on mount
+  // Initialize database and notification service on mount
   useEffect(() => {
     const init = async () => {
       await initializeDefaultTags();
       await createSampleData();
+      notificationService.init();
     };
     
     init().catch(console.error);

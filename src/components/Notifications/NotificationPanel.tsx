@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { X, Bell, BellOff, Check, Trash2, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
@@ -18,13 +18,6 @@ export const NotificationPanel = () => {
   );
 
   const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
-
-  useEffect(() => {
-    // Initialize notification service
-    if (permission === 'granted') {
-      notificationService.init();
-    }
-  }, [permission]);
 
   const handleRequestPermission = async () => {
     const result = await notificationService.requestPermission();
