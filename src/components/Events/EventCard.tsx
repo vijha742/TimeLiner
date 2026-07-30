@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Clock, Calendar, Flag, Repeat } from 'lucide-react';
 import type { PositionedEvent } from '../../utils/eventPositioning';
 import { format, differenceInMilliseconds } from 'date-fns';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../services/db';
 import { updateEvent } from '../../services/eventService';
 import { useTimelineStore } from '../../stores/timelineStore';
 import { useUIStore } from '../../stores/uiStore';
 import { getZoomConfig } from '../../utils/zoomLevels';
+import type { Tag } from '../../types';
 
 interface EventCardProps {
   event: PositionedEvent;
   centerY: number;
   onClick?: () => void;
+  tagMap?: Map<string, Tag>;
 }
 
 // Post-it note dimensions
@@ -21,30 +21,25 @@ const POST_IT_H = 110;
 const PIN_SIZE = 28;        // location pin icon height on timeline
 const STEM_EXTRA = 6;       // gap between pin tip and stem start
 
-export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
+export const EventCard = ({ event, centerY, onClick, tagMap }: EventCardProps) => {
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState<{ x: number; originalDate: Date } | null>(null);
   const [dragCurrentX, setDragCurrentX] = useState(0);
+  // BUG-02 fix: toast state for recurring event drag attempt
+  const [showToast, setShowToast] = useState(false);
 
   const { zoomLevel } = useTimelineStore();
   const { isMobile, isSelectingRegion } = useUIStore();
   const zoomConfig = getZoomConfig(zoomLevel);
 
-  const tags = useLiveQuery(
-    async () => {
-      if (event.tags.length === 0) return [];
-      return await db.tags.where('id').anyOf(event.tags).toArray();
-    },
-    [event.tags]
-  );
-
-  const tagColor = tags?.[0]?.color || '#0077b6';
+  // ISSUE-07 fix: use tagMap from parent instead of individual queries
+  const tagList = useMemo(() => (tagMap ? event.tags.map(id => tagMap.get(id)).filter(Boolean) as Tag[] : []), [event.tags, tagMap]);
+  const tagColor = tagList[0]?.color || '#0077b6';
   const above = event.stemDir === 1; // 1 = post-it above timeline, -1 = below
 
   // --- coordinate helpers ---
   // The location pin tip sits on the timeline line
-  const pinTipX = event.x;
   const pinTipY = centerY;
 
   // Stem connects pin tip to post-it bottom (or top)
@@ -63,7 +58,12 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
 
   // --- drag handlers ---
   const handleDragStart = (e: React.MouseEvent) => {
-    if (event.originalEventId) return;
+    if (event.originalEventId) {
+      // BUG-02 fix: show toast for recurring event drag attempt
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 2000);
+      return;
+    }
     if (isSelectingRegion) return;
     e.stopPropagation();
     setDragging(true);
@@ -79,6 +79,13 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
   const handleDragEnd = async (e: React.MouseEvent) => {
     if (!dragging || !dragStart) return;
     const deltaX = e.clientX - dragStart.x;
+    // ISSUE-03 fix: skip DB write for accidental micro-drags (< 5px)
+    if (Math.abs(deltaX) < 5) {
+      setDragging(false);
+      setDragStart(null);
+      setDragCurrentX(0);
+      return;
+    }
     const deltaMs = deltaX / zoomConfig.scale;
     const newStartDate = new Date(dragStart.originalDate.getTime() + deltaMs);
     let newEndDate: Date | undefined;
@@ -314,9 +321,9 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
           )}
 
           {/* Tags row */}
-          {tags && tags.length > 0 && (
+          {tagList && tagList.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px', marginTop: 'auto' }}>
-              {tags.slice(0, 2).map((tag) => (
+              {tagList.slice(0, 2).map((tag) => (
                 <span
                   key={tag.id}
                   style={{
@@ -380,6 +387,32 @@ export const EventCard = ({ event, centerY, onClick }: EventCardProps) => {
           }}
         >
           {format(new Date(event.startDate.getTime() + dragOffsetX / zoomConfig.scale), 'MMM d, yyyy')}
+        </div>
+      )}
+      
+      {/* BUG-02 fix: Toast for recurring event drag attempt */}
+      {showToast && (
+        <div
+          style={{
+            position: 'absolute',
+            left: `${visualX}px`,
+            top: above ? `${pinTipY - 50}px` : `${pinTipY + 50}px`,
+            transform: 'translateX(-50%)',
+            zIndex: 50,
+            pointerEvents: 'none',
+            padding: '6px 12px',
+            borderRadius: '6px',
+            background: 'rgba(239, 68, 68, 0.9)',
+            color: '#fff',
+            fontSize: '10px',
+            fontWeight: 600,
+            fontFamily: "'DM Sans', sans-serif",
+            whiteSpace: 'nowrap',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+            animation: 'fade-in 0.2s ease-out',
+          }}
+        >
+          Edit the parent event to change dates
         </div>
       )}
     </div>
