@@ -212,7 +212,6 @@ export const EventModal = () => {
       else await createEvent(eventData);
 
       closeModal();
-      resetForm();
     } catch (err) {
       setError('Failed to save event. Please try again.');
       console.error(err);
@@ -226,7 +225,6 @@ export const EventModal = () => {
     try {
       await deleteEvent(eventId);
       closeModal();
-      resetForm();
     } catch (err) {
       setError('Failed to delete event');
       console.error(err);
@@ -242,6 +240,13 @@ export const EventModal = () => {
     setRecurrenceInterval(1); setRecurrenceEndDate('');
     setRecurrenceCount(undefined); setError(''); setSelectedTemplateId('');
   };
+
+  // BUG-09 fix: reset form when modal closes (isOpen transitions from true to false)
+  useEffect(() => {
+    if (!isOpen) {
+      resetForm();
+    }
+  }, [isOpen]);
 
   const toggleTag = (tagId: string) => {
     setSelectedTags(prev => prev.includes(tagId) ? prev.filter(id => id !== tagId) : [...prev, tagId]);
@@ -599,7 +604,7 @@ export const EventModal = () => {
               </button>
               <button
                 type="button"
-                onClick={() => { closeModal(); resetForm(); }}
+                onClick={closeModal}
                 style={{
                   padding: '7px 16px', borderRadius: 6,
                   border: '1px solid rgba(255,255,255,0.06)',
