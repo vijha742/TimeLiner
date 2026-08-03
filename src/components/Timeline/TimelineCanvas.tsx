@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTimelineStore } from '../../stores/timelineStore';
 import { useUIStore } from '../../stores/uiStore';
@@ -9,6 +9,7 @@ import { getAllEventInstances } from '../../services/eventService';
 import { positionEvents, isEventVisible } from '../../utils/eventPositioning';
 import { applyFilters } from '../../utils/filterUtils';
 import { EventCard } from '../Events/EventCard';
+import { db } from '../../services/db';
 
 export const TimelineCanvas = () => {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -32,6 +33,10 @@ export const TimelineCanvas = () => {
   const zoomConfig = getZoomConfig(zoomLevel);
   const centerY = viewportHeight / 2;
   const centerX = viewportWidth / 2;
+
+  // ISSUE-07 fix: hoist tags query to TimelineCanvas to avoid N queries for N visible events
+  const tags = useLiveQuery(() => db.tags.toArray(), []);
+  const tagMap = useMemo(() => new Map(tags?.map(t => [t.id, t]) ?? []), [tags]);
 
   // Fetch events in visible range
   const { start, end } = getVisibleDateRange(currentDate, viewportWidth, zoomConfig.scale);
@@ -254,7 +259,8 @@ export const TimelineCanvas = () => {
   }, [isSelectingRegion, cancelRegionSelection]);
 
   // --- ticks ---
-  const ticks = (() => {
+  // ISSUE-06 fix: memoize tick computation to avoid recalculating on every render
+  const ticks = useMemo(() => {
     const result: { date: Date; x: number; label: string }[] = [];
     const range = getVisibleDateRange(currentDate, viewportWidth, zoomConfig.scale);
     let d = roundToInterval(range.start, zoomConfig.tickInterval);
@@ -265,7 +271,7 @@ export const TimelineCanvas = () => {
       d = getNextTick(d, zoomConfig.tickInterval);
     }
     return result;
-  })();
+  }, [currentDate, viewportWidth, zoomConfig]);
 
   // Today indicator
   const today = new Date();
@@ -424,6 +430,7 @@ export const TimelineCanvas = () => {
           event={event}
           centerY={centerY}
           onClick={() => openModal('edit', event.originalEventId || event.id)}
+          tagMap={tagMap}
         />
       ))}
 
