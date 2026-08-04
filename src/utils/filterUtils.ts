@@ -45,6 +45,15 @@ export const applyFilters = (
     });
   }
 
+  // ISSUE-09 fix: Filter by showCompleted
+  if (!filters.showCompleted) {
+    const now = new Date();
+    filtered = filtered.filter(event => {
+      const eventEnd = event.endDate || event.startDate;
+      return eventEnd >= now; // Keep events that haven't ended yet (not completed)
+    });
+  }
+
   return filtered;
 };
 
