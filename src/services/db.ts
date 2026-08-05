@@ -66,6 +66,5 @@ export const initializeDefaultTags = async () => {
     ];
 
     await db.tags.bulkAdd(defaultTags);
-    console.log('Default tags initialized');
   }
 };
