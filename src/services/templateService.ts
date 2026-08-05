@@ -7,7 +7,7 @@ import type { EventTemplate, TimelineEvent, EventType } from '../types';
 export async function createTemplate(template: Omit<EventTemplate, 'id' | 'createdAt'>): Promise<string> {
   const newTemplate: EventTemplate = {
     ...template,
-    id: `template-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    id: crypto.randomUUID(),
     createdAt: new Date(),
   };
 

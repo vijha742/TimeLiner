@@ -44,6 +44,12 @@ export const ZOOM_LEVELS: ZoomConfig[] = [
     tickInterval: 'hour',
     minDuration: 15 * 60 * 1000 // 15 minutes
   },
+  {
+    name: 'hour',
+    scale: 0.01, // ~4 hours visible
+    tickInterval: 'hour',
+    minDuration: 5 * 60 * 1000 // 5 minutes
+  },
 ];
 
 export const getZoomConfig = (level: ZoomLevel): ZoomConfig => {
@@ -55,10 +61,13 @@ export const getZoomIndex = (level: ZoomLevel): number => {
 };
 
 export const zoomIn = (currentIndex: number): number => {
+  // ZOOM_LEVELS is ordered from least zoomed in (decade) to most zoomed in (hour).
+  // zoomIn increments index → moves toward 'hour' (more detail).
   return Math.min(currentIndex + 1, ZOOM_LEVELS.length - 1);
 };
 
 export const zoomOut = (currentIndex: number): number => {
+  // zoomOut decrements index → moves toward 'decade' (less detail).
   return Math.max(currentIndex - 1, 0);
 };
 

@@ -24,7 +24,7 @@ interface TimelineStore {
 export const useTimelineStore = create<TimelineStore>((set, get) => ({
   currentDate: new Date(),
   zoomLevel: 'month',
-  zoomIndex: 4, // month is at index 4
+  zoomIndex: getZoomIndex('month'),
   viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1920,
   viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 1080,
   scrollOffset: 0,
