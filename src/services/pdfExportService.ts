@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import type { EventInstance } from '../types';
+import type { EventInstance, Tag } from '../types';
 
 type PDFOptions = {
   pageSize: 'a4' | 'letter';
@@ -33,7 +33,8 @@ export function exportTimelineToPDF(
   startDate: Date,
   endDate: Date,
   events: EventInstance[],
-  options: PDFOptions
+  options: PDFOptions,
+  tags?: Tag[] // ISSUE-12 fix: accept tags to resolve names
 ): void {
   const doc = new jsPDF({
     orientation: options.orientation,
@@ -74,13 +75,18 @@ export function exportTimelineToPDF(
     (a, b) => a.startDate.getTime() - b.startDate.getTime()
   );
 
+  // Build tag ID -> name map
+  const tagMap = new Map<string, string>();
+  tags?.forEach(tag => tagMap.set(tag.id, tag.name));
+
   if (sorted.length === 0) {
     doc.text('No events found in the selected range.', margin, y);
   } else {
     for (const event of sorted) {
+      const tagNames = event.tags.map(id => tagMap.get(id) || id).join(', ');
       const lines = [
         `${formatDateTime(event.startDate)}  -  ${event.title}`,
-        `Type: ${event.type}${event.tags.length ? ` | Tags: ${event.tags.join(', ')}` : ''}`,
+        `Type: ${event.type}${event.tags.length ? ` | Tags: ${tagNames}` : ''}`,
       ];
 
       if (event.description) {

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { X, Download, Copy, Check } from 'lucide-react';
 import { toPng, toJpeg, toSvg } from 'html-to-image';
 import { useUIStore } from '../../stores/uiStore';
 import { formatDateForZoom } from '../../utils/dateUtils';
 import { getAllEventInstances } from '../../services/eventService';
 import { exportTimelineToPDF } from '../../services/pdfExportService';
+import { db } from '../../services/db';
 
 type ExportFormat = 'png' | 'jpeg' | 'svg' | 'pdf';
 type ExportQuality = 'standard' | 'high' | 'ultra';
@@ -26,6 +28,9 @@ export const ExportImageModal = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // ISSUE-12 fix: fetch tags for PDF export to resolve tag names
+  const tags = useLiveQuery(() => db.tags.toArray(), []);
 
   const isOpen = regionStart !== null && regionEnd !== null;
 
@@ -153,7 +158,7 @@ export const ExportImageModal = () => {
         exportTimelineToPDF(start, end, events, {
           pageSize: pdfPageSize,
           orientation: pdfOrientation,
-        });
+        }, tags); // ISSUE-12 fix: pass tags to resolve names
         setTimeout(handleClose, 500);
         return;
       }
